@@ -1,0 +1,14 @@
+{
+  "name": "Reel",
+  "short_name": "Reel",
+  "description": "Movies and TV: ratings, where to stream, what you've seen.",
+  "start_url": "./#discover",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#121117",
+  "theme_color": "#121117",
+  "icons": [
+    {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+  ]
+}
