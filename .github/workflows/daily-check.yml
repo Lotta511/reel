@@ -1,0 +1,53 @@
+name: Daily new-title check
+
+on:
+  schedule:
+    - cron: "23 9 * * *"   # every day at 09:23 UTC (09:23 in Iceland)
+  workflow_dispatch:       # lets you run it by hand from the Actions tab
+
+permissions:
+  contents: write
+
+concurrency: reel-check
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Remember what was already on your services
+        uses: actions/cache/restore@v4
+        with:
+          path: state
+          key: reel-state-${{ github.run_id }}
+          restore-keys: reel-state-
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Look for new titles rated 6.8+
+        env:
+          TMDB_KEY: ${{ secrets.TMDB_KEY }}
+          OMDB_KEY: ${{ secrets.OMDB_KEY }}
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          APP_URL: ${{ secrets.APP_URL }}
+          REGIONS: US,GB,AU,IS
+          SERVICES: netflix,disney,max,prime,appletv
+          MIN_IMDB: "6.8"
+        run: python notifier/check.py
+
+      - name: Save what was found
+        uses: actions/cache/save@v4
+        with:
+          path: state
+          key: reel-state-${{ github.run_id }}
+
+      - name: Publish the "New for you" list
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add data/new.json
+          git diff --cached --quiet || { git commit -m "New for you: $(date -u +%F)"; git push; }
