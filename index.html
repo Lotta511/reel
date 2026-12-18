@@ -186,7 +186,11 @@ let S={};
 try{S=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){S={}}
 S.settings=Object.assign({tmdb:'',omdb:'',region:'IS',services:SERVICES.map(s=>s.id)},S.settings||{});
 S.items=S.items||{};S.omdb=S.omdb||{};S.prov=S.prov||{};
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Could not save on this device')}}
+function getCookie(){try{const m=document.cookie.match(/(?:^|; )reelk=([^;]*)/);return m?JSON.parse(decodeURIComponent(m[1])):null}catch(e){return null}}
+function saveKeys(){try{document.cookie='reelk='+encodeURIComponent(JSON.stringify({t:S.settings.tmdb,o:S.settings.omdb}))+';max-age=315360000;path=/;SameSite=Strict'+(location.protocol==='https:'?';Secure':'')}catch(e){}}
+let storeOk=true;
+function save(){saveKeys();try{localStorage.setItem(KEY,JSON.stringify(S));storeOk=localStorage.getItem(KEY)!==null}catch(e){storeOk=false;toast('This iPhone is not letting Reel save. See Settings.')}}
+{const c=getCookie();if(c){if(!S.settings.tmdb&&c.t)S.settings.tmdb=c.t;if(!S.settings.omdb&&c.o)S.settings.omdb=c.o}}
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 
 let tt;
@@ -346,28 +350,33 @@ function settings(){
   const st=S.settings;
   view.innerHTML=`<form class="form" id="sf" autocomplete="off">
   <label for="tmdbkey">TMDB API key</label>
-  <input id="tmdbkey" type="password" value="${esc(st.tmdb)}" placeholder="Paste your TMDB key or read access token">
+  <input id="tmdbkey" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" value="${esc(st.tmdb)}" placeholder="Paste your TMDB key or read access token">
   <div class="help">Free at <a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener">themoviedb.org/settings/api</a>. Powers search, details, cast and where to stream.</div>
   <label for="omdbkey">OMDb API key</label>
-  <input id="omdbkey" type="password" value="${esc(st.omdb)}" placeholder="Paste your OMDb key">
+  <input id="omdbkey" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" value="${esc(st.omdb)}" placeholder="Paste your OMDb key">
   <div class="help">Free at <a href="https://www.omdbapi.com/apikey.aspx" target="_blank" rel="noopener">omdbapi.com/apikey.aspx</a>. Adds IMDb, Rotten Tomatoes and Metacritic scores.</div>
   <label for="region">Main country</label>
   <select id="region">${Object.entries(REGIONS).map(([c,n])=>`<option value="${c}"${c===st.region?' selected':''}>${n}</option>`).join('')}</select>
   <label>Your streaming services</label>
   <div class="checks">${SERVICES.map(s=>`<label><input type="checkbox" data-s="${s.id}"${st.services.includes(s.id)?' checked':''}>${s.name}</label>`).join('')}</div>
   <div class="btns"><button class="btn pri" type="submit">Save</button></div>
+  <div class="help" id="kstat"></div>
   <label>Backup</label>
   <div class="help" style="margin-top:0">Your seen list and ratings live on this phone. Save a backup now and then. Backups don't include your keys.</div>
   <div class="btns"><button class="btn" type="button" id="exp">Save backup file</button><button class="btn" type="button" id="cpy">Copy backup</button><label class="btn" style="margin:0" for="imp">Restore backup</label><input id="imp" type="file" accept=".json,application/json" hidden></div>
   </form>
   <p class="foot">Movie and show data from TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB. Streaming availability from JustWatch via TMDB. IMDb, Rotten Tomatoes and Metacritic scores via OMDb.</p>`;
+  const stat=()=>{let ls=false;try{localStorage.setItem('reel.t','1');ls=localStorage.getItem('reel.t')==='1';localStorage.removeItem('reel.t')}catch(e){}
+    $('#kstat').textContent=(ls?'Saving on this iPhone: working.':'Saving on this iPhone: BLOCKED. Turn off Settings → Apps → Safari → Block All Cookies, and don\'t use a Private tab.')+' TMDB key '+(st.tmdb?'saved':'not saved')+' · OMDb key '+(st.omdb?'saved':'not saved')+'.'};
+  stat();
+  ['tmdbkey','omdbkey','region'].forEach(i=>$('#'+i).addEventListener('change',()=>$('#sf').requestSubmit()));
   $('#sf').addEventListener('submit',e=>{
     e.preventDefault();
     const before=st.tmdb+'|'+st.omdb+'|'+st.services.join();
     st.tmdb=$('#tmdbkey').value.trim();st.omdb=$('#omdbkey').value.trim();st.region=$('#region').value;
     st.services=[...document.querySelectorAll('[data-s]')].filter(c=>c.checked).map(c=>c.dataset.s);
     if(before!==st.tmdb+'|'+st.omdb+'|'+st.services.join()){mem.clear()}
-    save();toast('Saved');
+    save();stat();toast('Saved');
     if(st.tmdb)tmdb('/configuration').then(()=>toast('Saved · TMDB key works')).catch(e=>toast(errText(e)));
   });
   const backup=()=>JSON.stringify({app:'reel',version:1,exported:new Date().toISOString(),items:S.items,region:st.region,services:st.services},null,1);
