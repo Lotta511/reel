@@ -1,6 +1,6 @@
 # Reel: your movie & TV app
 
-An iPhone web app for looking up any movie or show, checking its ratings (IMDb, Rotten Tomatoes, Metacritic and TMDB) and seeing where to stream it in the USA, UK, Australia and Iceland. You can mark titles as seen, rate them 1–10 and keep a watchlist. A daily check notifies you when a title rated 6.8+ on IMDb shows up on Netflix, Disney+, Max, Prime Video or Apple TV+.
+An iPhone web app for looking up any movie or show, checking its ratings (IMDb, Rotten Tomatoes, Metacritic and TMDB) and seeing where to stream it in the USA, UK, Australia and Iceland. You can mark titles as seen, rate them 1–10, write notes and keep a watchlist. You can also filter by genre, rating, year, actor or director, and share a link to a title or to the app. A daily check notifies you when a title rated 6.8+ on IMDb shows up on Netflix, Disney+, Max, Prime Video or Apple TV+.
 
 ## What's in this folder
 
